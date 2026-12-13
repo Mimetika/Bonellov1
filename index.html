@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extensión del criterio de Bonello</title>
+<style>
+/* estilos - interfaz simple, lite */
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #f5ebe0;
+  color: #2c2416;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.pagina { max-width: 1000px; margin: 0 auto; padding: 24px 16px 40px; }
+
+/* encabezado */
+.cabecera { margin-bottom: 16px; }
+.antetitulo { margin: 0; font-size: 13px; color: #a64b3f; }
+.titular { margin: 2px 0 0; font-size: 24px; }
+.autor { margin: 2px 0 0; color: #5a4a38; }
+
+/* pestañas */
+.pestanas{display:flex;gap:8px;margin:0 0 16px;padding:0;list-style:none}
+.pestana{display:inline-block;font:inherit;color:#5a4a38;text-decoration:none;background:#f9f1e7;border:1px solid #e0cfbc;border-radius:12px;padding:8px 18px;cursor:pointer;box-shadow:0 1px 3px rgba(44,36,22,.06)}
+.pestana:hover{background:#fdf8f3}
+.pestana[aria-selected="true"]{background:#fdf8f3;color:#2c2416;border-color:#c9b49b;box-shadow:0 3px 8px rgba(44,36,22,.12)}
+.panel[hidden]{display:none}
+
+.caja {
+  background: #fdf8f3;
+  border: 1px solid #e0cfbc;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.caja h2 { margin: 0 0 12px; font-size: 16px; font-weight: normal; }
+
+/* medidas */
+.medidas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.medida { display: flex; flex-direction: column; gap: 4px; }
+.rotulo { font-size: 13px; color: #5a4a38; }
+.campo { display: flex; align-items: center; gap: 6px; }
+.campo input {
+  font: inherit;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #c9b49b;
+  border-radius: 8px;
+  background: #fffdfa;
+  color: #2c2416;
+  text-align: right;
+}
+.campo input:focus { outline: 2px solid #8b6f47; outline-offset: 0; }
+.valor{flex:1;padding:6px 8px;text-align:right;background:#f5ebe0;border:1px solid #e8dccd;border-radius:8px}
+.unidad{color:#7a5f3c;min-width:22px}
+.error input { border-color: #a64b3f; background: #fbede8; }
+
+/* la tabla */
+.tabla-envoltorio { overflow-x: auto; }
+table.planilla {
+  border-collapse: separate;
+  border-spacing: 4px;
+  width: 100%;
+  font-size: 14px;
+}
+table.planilla th, table.planilla td {
+  border: 1px solid #e0cfbc;
+  border-radius: 8px;
+  padding: 5px 8px;
+  text-align: center;
+  white-space: nowrap;
+}
+table.planilla th { background: #f0e4d6; font-weight: normal; }
+table.planilla tbody th { text-align: right; }
+table.planilla th.esquina { background: #fdf8f3; color: #a67b5b; font-weight: normal; border-color: transparent; }
+.pastilla { color: #55704a; }
+.exportar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0 0; font-size: 14px; color: #5a4a38; }
+.exportar button{font:inherit;padding:5px 12px;border:1px solid #c9b49b;border-radius:8px;background:#fdf8f3;cursor:pointer}
+.exportar button:hover{background:#f5ebe0}
+.no-cumple { color: #a64b3f; }
+.grafico{width:100%;height:480px}
+@media (max-width: 600px) { .grafico { height: 420px; } }
+.nota{margin:8px 0 0;font-size:13px;color:#7a5f3c}
+.lamina{position:absolute;left:-10000px;top:0;width:900px;padding:20px;background:#fdf8f3;color:#2c2416;font-family:Arial,Helvetica,sans-serif;font-size:13px}
+.lamina h1{margin:0 0 12px;font-size:18px}
+.lamina p{margin:0 0 4px;color:#5a4a38}
+.lamina table{width:100%;margin-top:14px;border-collapse:collapse;table-layout:fixed}
+.lamina th,.lamina td{border:1px solid #e0cfbc;padding:6px 4px;text-align:center;font-weight:normal}
+.lamina th{background:#f0e4d6}
+.lamina .esquina{background:#fdf8f3;color:#a67b5b}
+.lamina .si{color:#55704a}
+.lamina .no{color:#a64b3f}
+.lamina .firma{margin-top:14px;font-size:12px;color:#7a5f3c}
+
+/* documentacion */
+.documento{background:#fdf8f3;border:1px solid #e0cfbc;border-radius:4px;padding:20px 24px;max-width:780px}
+.doc-cabecera { text-align: center; border-bottom: 1px solid #e8dccd; padding-bottom: 12px; margin-bottom: 8px; }
+.doc-cabecera p { margin: 2px 0; }
+.doc-fecha, .doc-filiacion, .doc-codigo { font-size: 13px; color: #7a5f3c; }
+.doc-titulo { margin: 8px 0 4px; font-size: 20px; }
+.documento h3 { font-size: 16px; font-weight: normal; margin: 16px 0 8px; }
+.documento p { margin: 0 0 10px; }
+.documento sup { font-size: .7em; }
+.doc-enlace { margin-top: 16px; }
+.doc-enlace a { color: #8b5a3c; }
+.direccion { display: block; font-size: 13px; color: #7a5f3c; }
+
+.pie{margin-top:24px;font-size:13px;color:#7a5f3c}
+</style>
+</head>
+<body>
+
+<main class="pagina">
+
+  <!-- encabezado -->
+  <header class="cabecera">
+    <p class="antetitulo">Acústica de Recintos</p>
+    <h1 class="titular">Extensión del criterio de Bonello</h1>
+    <p class="autor">Indio Gauvron</p>
+  </header>
+
+  <nav>
+    <ul class="pestanas" data-tabs>
+      <li><a href="#panelCalculo" class="pestana" id="pestanaCalculo" data-tabby-default>Cálculo</a></li>
+      <li><a href="#panelDocumentacion" class="pestana" id="pestanaDocumentacion">Documentación</a></li>
+    </ul>
+  </nav>
+
+  <!-- calculo -->
+  <div class="panel" id="panelCalculo">
+    <section class="caja">
+      <h2>Dimensiones del Recinto</h2>
+      <div class="medidas">
+        <label class="medida" id="filaLargo">
+          <span class="rotulo">Largo (L)</span>
+          <span class="campo"><input id="campoLargo" type="text" inputmode="decimal" value="4,870" autocomplete="off"><span class="unidad">m</span></span>
+        </label>
+        <label class="medida" id="filaAncho">
+          <span class="rotulo">Ancho (W)</span>
+          <span class="campo"><input id="campoAncho" type="text" inputmode="decimal" value="4,120" autocomplete="off"><span class="unidad">m</span></span>
+        </label>
+        <label class="medida" id="filaAlto">
+          <span class="rotulo">Alto (H)</span>
+          <span class="campo"><input id="campoAlto" type="text" inputmode="decimal" value="3,500" autocomplete="off"><span class="unidad">m</span></span>
+        </label>
+        <div class="medida">
+          <span class="rotulo">Volumen (V)</span>
+          <span class="campo"><span class="valor" id="valorVolumen">70,225</span><span class="unidad">m³</span></span>
+        </div>
+        <div class="medida">
+          <span class="rotulo">Superficie total (S)</span>
+          <span class="campo"><span class="valor" id="valorSuperficie">103,059</span><span class="unidad">m²</span></span>
+        </div>
+      </div>
+    </section>
+    <section class="caja">
+      <h2>Distribución de Modos por Banda y Temperatura</h2>
+      <div class="tabla-envoltorio"><table class="planilla" id="tablaPlanilla"></table></div>
+      <p class="exportar">Exportar resultados:
+        <button type="button" id="exportarHtml">HTML</button>
+        <button type="button" id="exportarPng">PNG</button>
+        <button type="button" id="exportarPdf">PDF</button>
+        <button type="button" id="exportarJson">JSON</button>
+        <button type="button" id="exportarCsv">CSV</button>
+      </p>
+    </section>
+    <section class="caja">
+      <h2>Curvas de Modos por Temperatura (hasta 150 Hz)</h2>
+      <div class="grafico" id="grafico3d"></div>
+      <p class="nota">Bandas de 20 a 125 Hz. Arrastrá para girar, la rueda acerca y aleja.</p>
+    </section>
+  </div>
+
+  <!-- documentacion: resumen del trabajo + link al pdf -->
+  <div class="panel" id="panelDocumentacion" hidden>
+<article class="documento" id="documentoTrabajo"><header class="doc-cabecera"><p class="doc-congreso">XIII Congreso Argentino de Acústica<br>VII Jornadas de Acústica, Electroacústica y Áreas Vinculadas</p><p class="doc-fecha">Buenos Aires, 29 y 30 de octubre de 2015</p><p class="doc-codigo">AdAA2015-A002</p><h2 class="doc-titulo">Extensión del criterio de Bonello</h2><p class="doc-autor">Indio Gauvron <sup>(a)</sup></p><p class="doc-filiacion">(a) Técnico independiente, CABA, Argentina. E-mail: in_dio_ar@yahoo.com.ar</p></header>
+<h3>Resumen</h3>
+<p>Los modos de resonancia en pequeños recintos revisten vital importancia en el diseño de aquellos lugares donde se pretende una escucha objetiva del sonido, por ejemplo: estudios de grabación, radio, mastering, etc. La optimización de recintos, en base a sus proporciones, por diferentes métodos ha sido gradualmente refinada a lo largo del tiempo desde el criterio de Bolt.</p>
+<p>Dentro de los variados métodos existentes se propone una optimización o extensión del criterio de Bonello. Dados los concretos principios en el cual se basa, además de un simplificado algoritmo de cálculo, se desarrolló una variante que selecciona aquellas relaciones sólidas y débiles mediante un software de simple implementación. De esta manera se abre una nueva paleta de posibilidades como auxiliar para el cálculo de las proporciones de un recinto. Los resultados se muestran en forma de tabla con una categorización cuantitativa de los parámetros relevantes para su posterior aplicación.</p>
+<div class="doc-enlace"><a href="https://adaa.org.ar/wp-content/uploads/2021/04/adaa2015-002.pdf" target="_blank" rel="noopener">Documento completo (PDF)<span class="direccion">adaa.org.ar · adaa2015-002.pdf</span></a></div></article>
+  </div>
+
+  <footer class="pie">Desarrollo y programación: Indio Gauvron<br>Colaboración: Santiago Capisto</footer>
+</main>
+
+<script type="text/html" id="plantillaTabla">
+<thead><tr class="veredictos"><th class="esquina"></th>{{#veredictos}}<td><span class="pastilla{{^cumple}} no-cumple{{/cumple}}">{{texto}}</span></td>{{/veredictos}}</tr><tr class="temperaturas"><th class="esquina">Hz \ °C</th>{{#temperaturas}}<th>{{.}} °C</th>{{/temperaturas}}</tr></thead>
+<tbody>{{#filas}}<tr><th>{{banda}} Hz</th>{{#modos}}<td>{{.}}</td>{{/modos}}</tr>{{/filas}}</tbody>
+</script>
+
+<script type="text/html" id="plantillaResultados">
+<h1>Extensión del criterio de Bonello</h1>
+<p>{{medidas}}</p>
+<p>{{totales}}</p>
+<table>
+<tr><th class="esquina">Hz \ °C</th>{{#temperaturas}}<th>{{.}} °C</th>{{/temperaturas}}</tr>
+<tr><th>Veredicto</th>{{#veredictos}}<td class="{{#cumple}}si{{/cumple}}{{^cumple}}no{{/cumple}}">{{texto}}</td>{{/veredictos}}</tr>
+{{#filas}}
+<tr><th>{{banda}} Hz</th>{{#modos}}<td>{{.}}</td>{{/modos}}</tr>
+{{/filas}}
+</table>
+<p class="firma">Indio Gauvron</p>
+</script>
+
+<script type="text/html" id="plantillaDocumento">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Extensión del criterio de Bonello - resultados</title>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;font-size:14px;margin:24px;color:#2c2416;background:#fdf8f3}
+h1{font-size:22px;margin:0 0 12px}
+p{margin:0 0 4px;color:#5a4a38}
+table{border-collapse:collapse;margin-top:14px}
+th,td{border:1px solid #e0cfbc;padding:4px 10px;text-align:center;font-weight:normal}
+th{background:#f0e4d6}
+.esquina{background:#fdf8f3;color:#a67b5b}
+.si{color:#55704a}
+.no{color:#a64b3f}
+.firma{margin-top:14px;font-size:12px;color:#7a5f3c}
+</style>
+</head>
+<body>
+{{> resultados}}
+</body>
+</html>
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/numeral@2.0.6/min/numeral.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/numeral@2.0.6/locales/es.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mustache@4.2.0/mustache.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.7.1/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tabbyjs@12.0.3/dist/js/tabby.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-gl3d-dist-min@4.3.1/plotly-gl3d.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js@4.3.1/dist/plotly-locale-es.js"></script>
+
+<script id="hoja-de-calculo">
+// hace de Excel para que la macro de Indio corra igual que en la planilla
+
+var Single = Float32Array;
+var Integer = Int16Array;
+
+function Dim(ultimaFila, ultimaColumna, Tipo) {
+  var filas = [];
+  for (var f = 0; f <= ultimaFila; f++) {
+    filas.push(new Tipo(ultimaColumna + 1));
+  }
+  return filas;
+}
+
+function Erase(matriz) {
+  for (var f = 0; f < matriz.length; f++) {
+    for (var c = 0; c < matriz[f].length; c++) {
+      matriz[f][c] = 0;
+    }
+  }
+}
+
+function Sqr(x) { return Math.sqrt(x); }
+function CSng(x) { return Math.fround(x); }
+
+var hoja = {
+  celdas: {},
+  letraDe: function (col) {
+    var letras = "";
+    while (col > 0) {
+      var resto = (col - 1) % 26;
+      letras = String.fromCharCode(65 + resto) + letras;
+      col = Math.floor((col - 1) / 26);
+    }
+    return letras;
+  },
+  leer: function (direccion) {
+    var v = this.celdas[direccion];
+    return v === undefined ? "" : v;
+  }
+};
+
+function Cells(fila, col, valor) {
+  var dir = hoja.letraDe(col) + fila;
+  if (arguments.length > 2) hoja.celdas[dir] = valor;
+  return hoja.leer(dir);
+}
+
+function Range(dir, valor) {
+  if (arguments.length > 1) hoja.celdas[dir] = valor;
+  return hoja.leer(dir);
+}
+
+for (var tt = 0; tt <= 8; tt++) {
+  hoja.celdas[hoja.letraDe(6 + tt) + "4"] = 17 + tt;
+}
+</script>
+
+<script id="matematica">
+// matemática - Indio Gauvron
+
+//Para Capisto de Indio gauvron  (7/12/2026)
+//Declaro todas las variables
+var largo;
+var ancho;
+var alto;
+
+var modos_pext = Dim(1000, 9, Single);    //matriz de modos (frecuencias para cada temperatura)
+//columnas 0 a 8 temp (17 ºC a 25 ºC) columna 9 el Pfm (la raiz sin la Cson)
+var tercios = Dim(2, 15, Single);
+//columna 0 >> limites inf y sup de los tercios
+//columna 1 >> frecuencias centrales de tercios de octava ISO
+//columna 2 >> cantidad de modos por cada banda
+var MTF = Dim(15, 8, Integer);   //Matriz con el conteo de modos por Bonello para c/temperatura
+//columna 0 >> 17 ºC
+//columna 1 >> 18 ºC
+//.......
+//columna 8 >> 25 ºC
+var nx;
+var ny;
+var nz;
+var i;
+var comf;
+var Temp;
+var m;
+
+//*******************************************************************************
+function matriz_tercios() {
+//********************************************************
+//Ahora voy a aplicar Bonello    11-3-2021
+//¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯
+//limites de cada banda de tercio de octava
+tercios[0][0] = 17.8179744;
+tercios[2][0] = 0;
+//en esta se cargan los valores centrales de tercio de octava ISO
+tercios[1][0] = 20;
+tercios[1][1] = 25;
+tercios[1][2] = 31.5;
+tercios[1][3] = 40;
+tercios[1][4] = 50;
+tercios[1][5] = 63;
+tercios[1][6] = 80;
+tercios[1][7] = 100;
+tercios[1][8] = 125;
+tercios[1][9] = 160;
+tercios[1][10] = 200;
+tercios[1][11] = 250;
+tercios[1][12] = 315;
+tercios[1][13] = 400;
+tercios[1][14] = 500;
+tercios[1][15] = 630;
+for (i = 1; i <= 15; i++) {
+    tercios[0][i] = tercios[1][i - 1] * Math.pow(2, (1 / 6));
+    tercios[2][i] = 0;
+}
+}
+
+
+//***************************************************************************************
+//Extensión del Criterio de Bonello chico para Capisto
+function ext_bonello() {
+//Última modificación 7/1/2026
+//____________________
+    matriz_tercios();
+//¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯
+//rutina para modos con combinatoria hasta el comf
+var Cson;
+largo = Range("C6");
+ancho = Range("C7");
+alto = Range("C8");
+comf = 9;    //limito hasta 9 la combinatoria (lo cual sobra)
+i = 0;
+for (nx = 0; nx <= comf; nx++) {
+    for (ny = 0; ny <= comf; ny++) {
+        for (nz = 0; nz <= comf; nz++) {
+            modos_pext[i][9] = Pfm(nx, ny, nz, largo, ancho, alto);
+            i = i + 1;
+        }
+    }
+}
+//_____________________________________________________________________
+//¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯
+//ahora completo la matriz con el barrido de temperaturas
+Erase(MTF);
+for (Temp = 0; Temp <= 8; Temp++) {   //barrido para cada temperatura
+    Cson = CSng(331.6 + (0.6 * (Temp + 17)));
+    for (i = 0; i <= 1000; i++) {
+        modos_pext[i][Temp] = (Cson / 2) * modos_pext[i][9];
+    }
+//conteo de la densidad modal
+    for (i = 1; i <= 900; i++) {
+        for (m = 0; m <= 14; m++) {
+            if (modos_pext[i][Temp] >= tercios[0][m] && modos_pext[i][Temp] < tercios[0][(m + 1)]) {
+                MTF[m][Temp] = MTF[m][Temp] + 1;
+                break;
+            }
+        }
+    }
+}
+//____________________
+    muestro_Ext_bonello();
+//¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯
+//____________________
+    criterio_Bonello();
+//¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯
+}
+
+function muestro_Ext_bonello() {
+for (Temp = 0; Temp <= 8; Temp++) {
+    for (m = 0; m <= 14; m++) {
+        Cells(5 + m, 6 + Temp, MTF[m][Temp]);
+    }
+}
+}
+
+function criterio_Bonello() {
+//adjudico, momentáneamente, como límite para analizar 250 Hz
+//más adelante le pondremos la froom
+var co1;
+for (Temp = 0; Temp <= 8; Temp++) {
+    co1 = 0;
+    for (m = 0; m <= 11; m++) { //límite para analizar 250 Hz
+        if (MTF[m][Temp] > 250) {
+            break;
+        } else {
+            if (MTF[m][Temp] == 0) {
+            } else {
+                if (MTF[m][Temp] == 1) {
+                    co1 = co1 + 1;
+                    if (co1 == 3) {
+                        Cells(3, Temp + 6, "No cumple");
+                        break;
+                    } else {
+                        if (co1 == 2) {
+                            Cells(3, Temp + 6, "Cumple nc");
+                        } else {
+                            Cells(3, Temp + 6, "Cumple c");
+                        }
+                    }
+                } else {
+                    if (MTF[m][Temp] < MTF[m + 1][Temp]) {
+                        Cells(3, Temp + 6, "Cumple");
+                    } else {
+                        Cells(3, Temp + 6, "No cumple");
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
+}
+
+//***************************************************************************************
+//***************************************************************************************
+//***************************************************************************************
+//fórmulas usadas por acá
+function Pfm(nx, ny, nz, lx, ly, lz) {
+return CSng(Sqr(Math.pow((nx / lx), 2) + Math.pow((ny / ly), 2) + Math.pow((nz / lz), 2)));
+}
+</script>
+
+<script id="interfaz">
+// interfaz: todo lo que se ve y se toca
+
+(function () {
+  var campos = [
+    { campo: "campoLargo", fila: "filaLargo", celda: "C6" },
+    { campo: "campoAncho", fila: "filaAncho", celda: "C7" },
+    { campo: "campoAlto", fila: "filaAlto", celda: "C8" }
+  ];
+  var ultimas = null;
+  var jsPDF = window.jspdf.jsPDF;
+  var escalaTemperatura = [[0, "#55704a"], [0.5, "#a67b5b"], [1, "#a64b3f"]];
+
+  numeral.locale("es");
+
+  function $(id) { return document.getElementById(id); }
+
+  function leerMedida(texto) {
+    var limpio = String(texto).replace(/\s/g, "").replace(",", ".");
+    if (!/^\d+(\.\d+)?$/.test(limpio)) return NaN;
+    return parseFloat(limpio);
+  }
+
+  function conComa(numero, decimales) {
+    return numeral(numero).format(decimales == 1 ? "0.0" : "0.000");
+  }
+
+  function conMiles(numero) {
+    return numeral(numero).format("0,0.000");
+  }
+
+  function redondear(numero) {
+    return numeral(numeral(numero).format("0.000")).value();
+  }
+
+  function rotuloBanda(valor) {
+    return numeral(valor).format("0[.]0");
+  }
+
+  function plantilla(id) {
+    return $(id).innerHTML.trim();
+  }
+
+  function leerHoja() {
+    var d = { temperaturas_C: [], veredictos: [], bandas_Hz: [], modos: [] };
+    var t, m;
+    for (t = 0; t <= 8; t++) {
+      d.temperaturas_C.push(Cells(4, 6 + t));
+      d.veredictos.push(String(Cells(3, 6 + t)));
+    }
+    for (m = 0; m <= 14; m++) {
+      var fila = [];
+      for (t = 0; t <= 8; t++) fila.push(Cells(5 + m, 6 + t));
+      d.bandas_Hz.push(tercios[1][m]);
+      d.modos.push(fila);
+    }
+    return d;
+  }
+
+  function armarVista(d) {
+    var v = { temperaturas: d.temperaturas_C, veredictos: [], filas: [] };
+    var t, m;
+    for (t = 0; t <= 8; t++) {
+      v.veredictos.push({ texto: d.veredictos[t], cumple: d.veredictos[t].indexOf("Cumple") == 0 });
+    }
+    for (m = 0; m <= 14; m++) {
+      v.filas.push({ banda: rotuloBanda(d.bandas_Hz[m]), modos: d.modos[m] });
+    }
+    if (d.recinto) {
+      v.medidas = lineaMedidas(d);
+      v.totales = lineaTotales(d);
+    }
+    return v;
+  }
+
+  function eje(titulo) {
+    return { title: { text: titulo }, gridcolor: "#e0cfbc", zerolinecolor: "#c9b49b", backgroundcolor: "#fdf8f3", showbackground: true };
+  }
+
+  function dibujarGrafico() {
+    var d = leerHoja();
+    var curvas = [];
+    var t, m;
+    for (t = 0; t <= 8; t++) {
+      var curva = {
+        type: "scatter3d",
+        mode: "lines+markers",
+        name: d.temperaturas_C[t] + " °C",
+        x: [], y: [], z: [], text: [],
+        line: { width: 6, color: [], colorscale: escalaTemperatura, cmin: 17, cmax: 25 },
+        marker: { size: 4, color: [], colorscale: escalaTemperatura, cmin: 17, cmax: 25 },
+        hovertemplate: "%{y} °C<br>%{text} Hz<br>%{z} modos<extra></extra>"
+      };
+      for (m = 0; m <= 14; m++) {
+        if (d.bandas_Hz[m] > 150) break;
+        curva.x.push(d.bandas_Hz[m]);
+        curva.y.push(d.temperaturas_C[t]);
+        curva.z.push(d.modos[m][t]);
+        curva.text.push(rotuloBanda(d.bandas_Hz[m]));
+        curva.line.color.push(d.temperaturas_C[t]);
+        curva.marker.color.push(d.temperaturas_C[t]);
+      }
+      curvas.push(curva);
+    }
+    var angosto = $("grafico3d").clientWidth < 600;
+    var lejos = angosto ? 1.5 : 1;
+    curvas[8].marker.showscale = true;
+    if (angosto) {
+      curvas[8].marker.colorbar = { title: { text: "°C" }, orientation: "h", thickness: 8, len: 0.7, y: -0.02, outlinewidth: 0 };
+    } else {
+      curvas[8].marker.colorbar = { title: { text: "°C" }, thickness: 10, len: 0.5, x: 0.97, outlinewidth: 0 };
+    }
+
+    var ejeX = eje("Frecuencia (Hz)");
+    ejeX.type = "log";
+    ejeX.tickvals = curvas[0].x;
+    ejeX.ticktext = curvas[0].text;
+    var ejeY = eje("Temperatura (°C)");
+    ejeY.dtick = angosto ? 2 : 1;
+    var ejeZ = eje("Modos");
+    ejeZ.rangemode = "tozero";
+
+    var disposicion = {
+      paper_bgcolor: "#fdf8f3",
+      font: { family: "Arial, Helvetica, sans-serif", size: angosto ? 10 : 12, color: "#2c2416" },
+      separators: ",.",
+      showlegend: false,
+      margin: { l: 0, r: 0, t: 0, b: 0 },
+      scene: {
+        xaxis: ejeX,
+        yaxis: ejeY,
+        zaxis: ejeZ,
+        camera: { eye: { x: 0.75 * lejos, y: -1.95 * lejos, z: (angosto ? 1.3 : 0.8) * lejos }, center: { x: 0, y: 0, z: -0.12 } },
+        aspectmode: "manual",
+        aspectratio: { x: 1.6, y: 1, z: 0.75 }
+      }
+    };
+    Plotly.react("grafico3d", curvas, disposicion, { locale: "es", displaylogo: false, responsive: true });
+  }
+
+  // arma la tabla con lo que la macro dejó en F3:N19
+  function armarTabla() {
+    $("tablaPlanilla").innerHTML = Mustache.render(plantilla("plantillaTabla"), armarVista(leerHoja()));
+  }
+
+  function recalcular() {
+    var valores = [];
+    var todoBien = true;
+    for (var k = 0; k < campos.length; k++) {
+      var v = leerMedida($(campos[k].campo).value);
+      var bien = !isNaN(v) && v >= 1 && v <= 40;
+      if (bien) {
+        $(campos[k].fila).classList.remove("error");
+      } else {
+        $(campos[k].fila).classList.add("error");
+        todoBien = false;
+      }
+      valores.push(v);
+    }
+    if (!todoBien) return;
+
+    for (k = 0; k < campos.length; k++) {
+      Range(campos[k].celda, valores[k]);
+    }
+    ext_bonello();
+    armarTabla();
+    dibujarGrafico();
+
+    var l = valores[0], a = valores[1], h = valores[2];
+    ultimas = { largo: l, ancho: a, alto: h, volumen: l * a * h, superficie: 2 * (l * a + l * h + a * h) };
+    $("valorVolumen").textContent = conMiles(ultimas.volumen);
+    $("valorSuperficie").textContent = conMiles(ultimas.superficie);
+  }
+
+  // exportar (html, png, pdf, json y csv)
+
+  function juntarResultados() {
+    var d = leerHoja();
+    return {
+      recinto: {
+        largo_m: ultimas.largo,
+        ancho_m: ultimas.ancho,
+        alto_m: ultimas.alto,
+        volumen_m3: redondear(ultimas.volumen),
+        superficie_total_m2: redondear(ultimas.superficie)
+      },
+      temperaturas_C: d.temperaturas_C,
+      veredictos: d.veredictos,
+      bandas_Hz: d.bandas_Hz,
+      modos: d.modos
+    };
+  }
+
+  function nombreArchivo(ext) {
+    return "bonello_" + ultimas.largo.toFixed(3) + "x" + ultimas.ancho.toFixed(3) + "x" + ultimas.alto.toFixed(3) + "." + ext;
+  }
+
+  function lineaMedidas(r) {
+    return "Largo (L) " + conComa(r.recinto.largo_m, 3) + " m · Ancho (W) " + conComa(r.recinto.ancho_m, 3) +
+      " m · Alto (H) " + conComa(r.recinto.alto_m, 3) + " m";
+  }
+
+  function lineaTotales(r) {
+    return "Volumen (V) " + conMiles(r.recinto.volumen_m3) + " m³ · Superficie total (S) " +
+      conMiles(r.recinto.superficie_total_m2) + " m²";
+  }
+
+  function exportarCsv() {
+    var r = juntarResultados();
+    var t, m, fila;
+    var filas = [
+      ["Largo (L)", conComa(r.recinto.largo_m, 3), "m"],
+      ["Ancho (W)", conComa(r.recinto.ancho_m, 3), "m"],
+      ["Alto (H)", conComa(r.recinto.alto_m, 3), "m"],
+      ["Volumen (V)", conComa(r.recinto.volumen_m3, 3), "m³"],
+      ["Superficie total (S)", conComa(r.recinto.superficie_total_m2, 3), "m²"],
+      [""]
+    ];
+    fila = ["Banda (Hz)"];
+    for (t = 0; t <= 8; t++) fila.push(r.temperaturas_C[t] + " °C");
+    filas.push(fila);
+    filas.push(["Veredicto"].concat(r.veredictos));
+    for (m = 0; m <= 14; m++) {
+      fila = [rotuloBanda(r.bandas_Hz[m])];
+      for (t = 0; t <= 8; t++) fila.push(r.modos[m][t]);
+      filas.push(fila);
+    }
+    var csv = Papa.unparse(filas, { delimiter: ";", newline: "\r\n" });
+    saveAs(new Blob(["﻿" + csv + "\r\n"], { type: "text/csv;charset=utf-8" }), nombreArchivo("csv"));
+  }
+
+  function exportarJson() {
+    var texto = JSON.stringify(juntarResultados(), null, 2);
+    saveAs(new Blob([texto], { type: "application/json" }), nombreArchivo("json"));
+  }
+
+  function exportarHtml() {
+    var h = Mustache.render(plantilla("plantillaDocumento"), armarVista(juntarResultados()), {
+      resultados: plantilla("plantillaResultados")
+    });
+    saveAs(new Blob([h + "\n"], { type: "text/html;charset=utf-8" }), nombreArchivo("html"));
+  }
+
+  function exportarPng() {
+    var lamina = document.createElement("div");
+    lamina.className = "lamina";
+    lamina.innerHTML = Mustache.render(plantilla("plantillaResultados"), armarVista(juntarResultados()));
+    document.body.appendChild(lamina);
+    html2canvas(lamina, { scale: 2, backgroundColor: "#fdf8f3", logging: false }).then(function (lienzo) {
+      document.body.removeChild(lamina);
+      lienzo.toBlob(function (b) { saveAs(b, nombreArchivo("png")); }, "image/png");
+    });
+  }
+
+  function exportarPdf() {
+    var r = juntarResultados();
+    var t, m;
+    // A4 apaisada, en puntos
+    var doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(18);
+    doc.setTextColor("#2c2416");
+    doc.text("Extensión del criterio de Bonello", 36, 50);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(11);
+    doc.setTextColor("#5a4a38");
+    doc.text(lineaMedidas(r), 36, 74);
+    doc.text(lineaTotales(r), 36, 90);
+
+    var encabezado = ["Hz \\ °C"];
+    for (t = 0; t <= 8; t++) encabezado.push(r.temperaturas_C[t] + " °C");
+    var cuerpo = [["Veredicto"].concat(r.veredictos)];
+    for (m = 0; m <= 14; m++) {
+      var fila = [rotuloBanda(r.bandas_Hz[m]) + " Hz"];
+      for (t = 0; t <= 8; t++) fila.push(String(r.modos[m][t]));
+      cuerpo.push(fila);
+    }
+
+    doc.autoTable({
+      head: [encabezado],
+      body: cuerpo,
+      startY: 106,
+      margin: { left: 36, right: 36 },
+      theme: "grid",
+      styles: {
+        font: "helvetica", fontStyle: "normal", fontSize: 11, halign: "center", cellPadding: 6,
+        textColor: "#2c2416", fillColor: "#fdf8f3", lineColor: "#e0cfbc", lineWidth: 0.5
+      },
+      headStyles: { fillColor: "#f0e4d6", textColor: "#2c2416", fontStyle: "normal" },
+      columnStyles: { 0: { fillColor: "#f0e4d6" } },
+      didParseCell: function (dato) {
+        if (dato.section == "head" && dato.column.index == 0) {
+          dato.cell.styles.fillColor = "#fdf8f3";
+          dato.cell.styles.textColor = "#a67b5b";
+        }
+        if (dato.section == "body" && dato.row.index == 0 && dato.column.index > 0) {
+          var cumple = r.veredictos[dato.column.index - 1].indexOf("Cumple") == 0;
+          dato.cell.styles.textColor = cumple ? "#55704a" : "#a64b3f";
+        }
+      }
+    });
+
+    doc.setFontSize(11);
+    doc.setTextColor("#7a5f3c");
+    doc.text("Indio Gauvron", 36, doc.lastAutoTable.finalY + 24);
+    saveAs(doc.output("blob"), nombreArchivo("pdf"));
+  }
+
+  /* pestañas */
+
+  var pestanas = new Tabby("[data-tabs]");
+
+  $("exportarHtml").addEventListener("click", exportarHtml);
+  $("exportarPng").addEventListener("click", exportarPng);
+  $("exportarPdf").addEventListener("click", exportarPdf);
+  $("exportarJson").addEventListener("click", exportarJson);
+  $("exportarCsv").addEventListener("click", exportarCsv);
+
+  for (var c = 0; c < campos.length; c++) {
+    $(campos[c].campo).addEventListener("input", recalcular);
+  }
+  recalcular();
+})();
+</script>
+
+</body>
+</html>
